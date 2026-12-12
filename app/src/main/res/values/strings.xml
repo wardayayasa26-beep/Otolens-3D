@@ -1,0 +1,77 @@
+<resources>
+    <string name="app_name">OtoLens 3D</string>
+    <string name="app_subtitle">Studio Komponen 3D &amp; Diagnosa AI</string>
+
+    <!-- Navigation Tabs -->
+    <string name="nav_studio_3d">Studio 3D</string>
+    <string name="nav_components">Komponen</string>
+    <string name="nav_diagnose_ai">Diagnosa AI</string>
+    <string name="nav_mechanic_chat">Mekanik AI</string>
+
+    <!-- Vehicle Categories -->
+    <string name="vehicle_motor">Motor</string>
+    <string name="vehicle_car">Mobil</string>
+    <string name="vehicle_bus">Bus</string>
+    <string name="vehicle_truck">Truk</string>
+
+    <!-- 3D Viewer Controls -->
+    <string name="viewer_drag_hint">Geser untuk putar 360° • Tap pin untuk inspeksi</string>
+    <string name="viewer_explode_label">Mode Bongkar (Exploded)</string>
+    <string name="viewer_wireframe_toggle">Blueprint</string>
+    <string name="viewer_solid_toggle">Solid 3D</string>
+    <string name="viewer_autorotate">Putar Otomatis</string>
+    <string name="viewer_reset_camera">Reset Sudut</string>
+    <string name="viewer_inspect_part_3d">Inspeksi 3D Komponen</string>
+    <string name="viewer_back_to_vehicle">Kembali ke Kendaraan 3D</string>
+    <string name="viewer_hotspots_count">%1$d Komponen Interaktif</string>
+    <string name="viewer_cutaway_motion">Animasi Kerja</string>
+
+    <!-- Component Detail Sections -->
+    <string name="section_what_is_it">Apa Itu Komponen Ini?</string>
+    <string name="section_main_function">Fungsi &amp; Cara Kerja</string>
+    <string name="section_warning_signs">Tanda &amp; Gejala Bermasalah</string>
+    <string name="section_emergency_action">Yang Harus Dilakukan Jika Bermasalah</string>
+    <string name="section_preventive_care">Perawatan Berkala</string>
+    <string name="section_specs_reference">Spesifikasi Standar</string>
+    <string name="action_ask_ai_about_part">Tanya Mekanik AI tentang %1$s</string>
+    <string name="action_diagnose_this_part">Diagnosa Masalah %1$s</string>
+    <string name="search_components_hint">Cari ban, velg, mesin, rem, aki…</string>
+    <string name="empty_search_title">Komponen tidak ditemukan</string>
+    <string name="empty_search_tip">Coba kata kunci lain seperti ban, velg, mesin, atau ganti jenis kendaraan.</string>
+
+    <!-- AI Multimodal Diagnosis -->
+    <string name="diagnose_header_title">Diagnosa Kerusakan AI</string>
+    <string name="diagnose_header_subtitle">Foto komponen atau ceritakan gejala, Gemini AI analisis bahaya &amp; solusi daruratnya.</string>
+    <string name="diagnose_pick_photo">Pilih Foto Komponen</string>
+    <string name="diagnose_change_photo">Ganti Foto</string>
+    <string name="diagnose_remove_photo">Hapus Foto</string>
+    <string name="diagnose_symptom_label">Ceritakan Gejala / Masalah Kendaraan</string>
+    <string name="diagnose_symptom_placeholder">Contoh: Mesin mobil cepat panas, keluar asap putih dari kap, dan indikator suhu merah…</string>
+    <string name="diagnose_run_button">Analisis dengan Gemini AI</string>
+    <string name="diagnose_analyzing">Menganalisis kondisi kendaraan…</string>
+    <string name="diagnose_severity_safe">AMAN — PANTAU BERKALA</string>
+    <string name="diagnose_severity_caution">WASPADA — SEGERA PERIKSA</string>
+    <string name="diagnose_severity_critical">DARURAT — BERHENTI SEKARANG</string>
+    <string name="diagnose_causes_title">Kemungkinan Penyebab</string>
+    <string name="diagnose_immediate_title">Tindakan Darurat Saat Ini</string>
+    <string name="diagnose_diy_title">Pemeriksaan Mandiri</string>
+    <string name="diagnose_cost_title">Estimasi Biaya &amp; Bengkel</string>
+    <string name="diagnose_retry">Coba Analisis Lagi</string>
+
+    <!-- AI Mechanic Chat -->
+    <string name="chat_header_title">Asisten Mekanik AI</string>
+    <string name="chat_header_subtitle">Tanya apa saja soal mesin, ban, velg, hingga solusi darurat di jalan</string>
+    <string name="chat_input_hint">Tanya seputar %1$s…</string>
+    <string name="chat_send_cd">Kirim pertanyaan</string>
+    <string name="chat_clear_cd">Mulai percakapan baru</string>
+    <string name="chat_empty_title">Siap Bantu Masalah Kendaraanmu</string>
+    <string name="chat_empty_subtitle">Pilih pertanyaan cepat di bawah atau ketik keluhan kendaraan yang sedang kamu alami.</string>
+
+    <!-- Accessibility Content Descriptions -->
+    <string name="cd_back">Kembali</string>
+    <string name="cd_close">Tutup</string>
+    <string name="cd_search">Cari komponen</string>
+    <string name="cd_clear_search">Hapus pencarian</string>
+    <string name="cd_selected_photo">Foto komponen yang dipilih untuk diagnosa AI</string>
+    <string name="cd_3d_canvas">Tampilan 3D interaktif kendaraan dan komponen</string>
+</resources>

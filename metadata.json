@@ -1,0 +1,6 @@
+{
+  "name": "OtoLens 3D",
+  "description": "Aplikasi edukasi dan diagnosa komponen kendaraan 3D (motor, mobil, bus, truk) dengan Gemini AI untuk memahami fungsi komponen, visualisasi 3D interaktif, dan panduan darurat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
