@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material.icons.filled.Shield
@@ -56,14 +57,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
 import com.example.R
 import com.example.ai.AiDiagnosisReport
 import com.example.model.PartMeshId
@@ -87,6 +91,7 @@ fun AiDiagnosisScreen(
     onSymptomChange: (String) -> Unit,
     onPhotoSelected: (Bitmap?) -> Unit,
     onRunDiagnosis: () -> Unit,
+    onContinueInChat: (AiDiagnosisReport) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -178,11 +183,11 @@ fun AiDiagnosisScreen(
                     color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
                     border = BorderStroke(1.dp, if (selected) CadCyan else MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
-                        .defaultMinSize(minHeight = 40.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("diag_part_${comp.partMeshId.name.lowercase()}")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -232,11 +237,13 @@ fun AiDiagnosisScreen(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(8.dp)
-                                .size(40.dp)
+                                .size(48.dp)
                         ) {
                             IconButton(
                                 onClick = { onPhotoSelected(null) },
-                                modifier = Modifier.testTag("remove_diagnosis_photo_button")
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("remove_diagnosis_photo_button")
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Close,
@@ -244,6 +251,48 @@ fun AiDiagnosisScreen(
                                     tint = Color.White
                                 )
                             }
+                        }
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(128.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.img_workshop_hero_1797061493948),
+                            contentDescription = stringResource(R.string.cd_workshop_hero),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(
+                                            Color(0x33090E16),
+                                            Color(0xDD090E16)
+                                        )
+                                    )
+                                )
+                        )
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(12.dp)
+                        ) {
+                            Text(
+                                text = "GEMINI MULTIMODAL VISION",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = CadCyan
+                            )
+                            Text(
+                                text = "Unggah foto ban, velg, mesin, rem, aki, atau kebocoran untuk deteksi kerusakan visual.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
                         }
                     }
                 }
@@ -315,15 +364,19 @@ fun AiDiagnosisScreen(
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
-                        .defaultMinSize(minHeight = 40.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("quick_symptom_chip_$idx")
                 ) {
-                    Text(
-                        text = symptom,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = symptom,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
             }
         }
@@ -432,7 +485,10 @@ fun AiDiagnosisScreen(
                 }
             }
             is DiagnosisUiState.Success -> {
-                StructuredDiagnosisReportView(report = result.report)
+                StructuredDiagnosisReportView(
+                    report = result.report,
+                    onContinueInChat = { onContinueInChat(result.report) }
+                )
             }
         }
 
@@ -441,7 +497,10 @@ fun AiDiagnosisScreen(
 }
 
 @Composable
-private fun StructuredDiagnosisReportView(report: AiDiagnosisReport) {
+private fun StructuredDiagnosisReportView(
+    report: AiDiagnosisReport,
+    onContinueInChat: () -> Unit
+) {
     val (bannerBg, bannerBorder, bannerFg, bannerLabel) = when (report.severity) {
         "CRITICAL" -> QuadColor(SignalRedBg, SignalRed, Color(0xFFFCA5A5), stringResource(R.string.diagnose_severity_critical))
         "SAFE" -> QuadColor(StatusEmeraldBg, StatusEmerald, Color(0xFF86EFAC), stringResource(R.string.diagnose_severity_safe))
@@ -684,6 +743,30 @@ private fun StructuredDiagnosisReportView(report: AiDiagnosisReport) {
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
+        }
+
+        // Handoff CTA to Mechanic AI Chat
+        OutlinedButton(
+            onClick = onContinueInChat,
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.2.dp, CadCyan),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 52.dp)
+                .testTag("diagnosis_continue_chat_button")
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Forum,
+                contentDescription = null,
+                tint = CadCyan,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.diagnose_continue_chat),
+                style = MaterialTheme.typography.labelLarge,
+                color = CadCyan
+            )
         }
     }
 }

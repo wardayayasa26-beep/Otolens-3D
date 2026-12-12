@@ -60,6 +60,8 @@ data class OtoLensUiState(
     // Catalog Filters
     val searchQuery: String = "",
     val selectedCategory: ComponentCategory? = null,
+    val onlyCriticalEmergency: Boolean = false,
+    val showEmergencySheet: Boolean = false,
     // AI Multimodal Diagnosis
     val diagnosisSymptom: String = "",
     val diagnosisPhoto: Bitmap? = null,
@@ -122,6 +124,7 @@ class OtoLensViewModel(
                 selectedPartId = partId,
                 inspectingPartId = partId,
                 detailComponent = null,
+                showEmergencySheet = false,
                 explodeFactor = 0.15f,
                 yawDeg = 28f,
                 pitchDeg = 16f,
@@ -149,7 +152,8 @@ class OtoLensViewModel(
             it.copy(
                 selectedVehicle = component.vehicleType,
                 selectedPartId = component.partMeshId,
-                detailComponent = component
+                detailComponent = component,
+                showEmergencySheet = false
             )
         }
     }
@@ -158,11 +162,25 @@ class OtoLensViewModel(
         _uiState.update { it.copy(detailComponent = null) }
     }
 
+    fun setShowEmergencySheet(show: Boolean) {
+        _uiState.update { it.copy(showEmergencySheet = show) }
+    }
+
     fun rotateCamera(deltaYaw: Float, deltaPitch: Float) {
         _uiState.update { state ->
             val newYaw = (state.yawDeg + deltaYaw) % 360f
             val newPitch = (state.pitchDeg + deltaPitch).coerceIn(-55f, 65f)
             state.copy(yawDeg = newYaw, pitchDeg = newPitch)
+        }
+    }
+
+    fun setCameraPreset(yaw: Float, pitch: Float) {
+        _uiState.update {
+            it.copy(
+                yawDeg = yaw,
+                pitchDeg = pitch,
+                autoRotate = false
+            )
         }
     }
 
@@ -189,7 +207,11 @@ class OtoLensViewModel(
     }
 
     fun adjustZoom(delta: Float) {
-        _uiState.update { it.copy(zoomLevel = (it.zoomLevel + delta).coerceIn(0.65f, 1.75f)) }
+        _uiState.update { it.copy(zoomLevel = (it.zoomLevel + delta).coerceIn(0.65f, 1.85f)) }
+    }
+
+    fun scaleZoom(multiplier: Float) {
+        _uiState.update { it.copy(zoomLevel = (it.zoomLevel * multiplier).coerceIn(0.65f, 1.85f)) }
     }
 
     fun resetCamera() {
@@ -213,6 +235,10 @@ class OtoLensViewModel(
             val next = if (state.selectedCategory == category) null else category
             state.copy(selectedCategory = next)
         }
+    }
+
+    fun toggleCriticalEmergencyFilter() {
+        _uiState.update { it.copy(onlyCriticalEmergency = !it.onlyCriticalEmergency) }
     }
 
     // --- AI Multimodal Diagnosis ---
@@ -306,12 +332,30 @@ class OtoLensViewModel(
                 currentTab = AppDestination.MECHANIC_CHAT,
                 selectedVehicle = component.vehicleType,
                 selectedPartId = component.partMeshId,
-                detailComponent = null
+                detailComponent = null,
+                showEmergencySheet = false
             )
         }
         if (!presetPrompt.isNullOrBlank()) {
             sendChatMessage(presetPrompt)
         }
+    }
+
+    fun continueDiagnosisInChat(report: AiDiagnosisReport) {
+        val vehicleName = _uiState.value.selectedVehicle.displayName
+        val followUpPrompt = buildString {
+            append("Saya baru saja melakukan diagnosa AI pada $vehicleName dengan hasil:\n")
+            append("- Komponen terindikasi: ${report.detectedComponent} (Tingkat: ${report.severity})\n")
+            append("- Ringkasan: ${report.summary}\n")
+            append("Tolong jelaskan langkah perbaikan detail di bengkel, komponen apa yang paling penting dicek dulu, dan hal yang harus saya hindari saat berkendara.")
+        }
+        _uiState.update {
+            it.copy(
+                currentTab = AppDestination.MECHANIC_CHAT,
+                detailComponent = null
+            )
+        }
+        sendChatMessage(followUpPrompt)
     }
 
     fun sendChatMessage(overrideMessage: String? = null) {

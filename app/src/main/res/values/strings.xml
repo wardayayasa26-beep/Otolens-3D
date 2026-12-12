@@ -67,6 +67,20 @@
     <string name="chat_empty_title">Siap Bantu Masalah Kendaraanmu</string>
     <string name="chat_empty_subtitle">Pilih pertanyaan cepat di bawah atau ketik keluhan kendaraan yang sedang kamu alami.</string>
 
+    <!-- Camera & Explode Presets -->
+    <string name="preset_assembled">Rakit 0%</string>
+    <string name="preset_half_exploded">Bongkar 50%</string>
+    <string name="preset_full_exploded">Penuh 100%</string>
+    <string name="camera_iso">Iso</string>
+    <string name="camera_side">Samping</string>
+    <string name="camera_front">Depan</string>
+    <string name="camera_top">Atas</string>
+    <string name="emergency_guide_quick_title">Panduan Darurat %1$s</string>
+    <string name="emergency_guide_quick_button">Panduan Darurat</string>
+    <string name="emergency_filter_chip">Darurat Kritis</string>
+    <string name="diagnose_continue_chat">Konsultasi Lanjut di Mekanik AI</string>
+    <string name="cd_workshop_hero">Ilustrasi studio diagnosa mekanik OtoLens 3D</string>
+
     <!-- Accessibility Content Descriptions -->
     <string name="cd_back">Kembali</string>
     <string name="cd_close">Tutup</string>

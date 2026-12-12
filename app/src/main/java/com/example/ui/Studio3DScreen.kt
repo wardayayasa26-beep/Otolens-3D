@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,23 +33,29 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -56,13 +64,18 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.engine3d.Interactive3DViewport
 import com.example.model.PartMeshId
+import com.example.model.RiskSeverity
 import com.example.model.VehicleComponent
 import com.example.model.VehicleType
 import com.example.ui.theme.CadCyan
 import com.example.ui.theme.MotorsportOrange
+import com.example.ui.theme.SignalRed
+import com.example.ui.theme.SignalRedBg
 import com.example.viewmodel.OtoLensUiState
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Studio3DScreen(
     uiState: OtoLensUiState,
@@ -73,6 +86,8 @@ fun Studio3DScreen(
     onOpenDetail: (VehicleComponent) -> Unit,
     onLaunchDiagnosis: (VehicleComponent) -> Unit,
     onRotateDelta: (Float, Float) -> Unit,
+    onSetCameraPreset: (Float, Float) -> Unit,
+    onZoomScale: (Float) -> Unit,
     onUserDragStart: () -> Unit,
     onToggleWireframe: () -> Unit,
     onToggleAutoRotate: () -> Unit,
@@ -80,6 +95,7 @@ fun Studio3DScreen(
     onExplodeChange: (Float) -> Unit,
     onZoomDelta: (Float) -> Unit,
     onResetCamera: () -> Unit,
+    onShowEmergencySheet: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val inspectingComponent = uiState.inspectingComponent
@@ -87,6 +103,23 @@ fun Studio3DScreen(
 
     if (inspectingComponent != null) {
         BackHandler(onBack = onExitPart3D)
+    }
+
+    if (uiState.showEmergencySheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { onShowEmergencySheet(false) },
+            sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ) {
+            EmergencyGuidesSheetContent(
+                vehicleType = uiState.selectedVehicle,
+                components = uiState.activeComponents,
+                onOpenDetail = onOpenDetail,
+                onLaunchDiagnosis = onLaunchDiagnosis
+            )
+        }
     }
 
     Column(
@@ -150,13 +183,40 @@ fun Studio3DScreen(
                     Text(
                         text = "${uiState.selectedVehicle.tagline} • ${uiState.selectedVehicle.wheelConfig}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                TelemetryPill(
-                    text = stringResource(R.string.viewer_hotspots_count, uiState.activeComponents.size),
-                    accent = CadCyan
-                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    onClick = { onShowEmergencySheet(true) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = SignalRedBg,
+                    border = BorderStroke(1.dp, SignalRed.copy(alpha = 0.7f)),
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("open_emergency_guides_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Shield,
+                            contentDescription = null,
+                            tint = SignalRed,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.emergency_guide_quick_button),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color(0xFFFCA5A5),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
 
             VehicleSelectorBar(
@@ -171,11 +231,11 @@ fun Studio3DScreen(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = BorderStroke(
                 width = 1.2.dp,
-                color = if (uiState.wireframeMode) CadCyan.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outline
+                color = if (uiState.wireframeMode) CadCyan.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(340.dp)
+                .height(348.dp)
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 Interactive3DViewport(
@@ -191,6 +251,7 @@ fun Studio3DScreen(
                     yawDeg = uiState.yawDeg,
                     pitchDeg = uiState.pitchDeg,
                     onRotateDelta = onRotateDelta,
+                    onZoomScale = onZoomScale,
                     onUserDragStart = onUserDragStart,
                     onHotspotClick = onSelectPart,
                     modifier = Modifier.fillMaxSize()
@@ -258,7 +319,7 @@ fun Studio3DScreen(
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(10.dp),
+                        .padding(8.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     HudCircleButton(
@@ -279,7 +340,7 @@ fun Studio3DScreen(
 
                 // Bottom-right Hint Pill
                 TelemetryPill(
-                    text = if (inspectingComponent != null) "Geser putar 360°" else "Geser 360° • Tap Pin",
+                    text = if (inspectingComponent != null) "Geser 360° • Cubit Zoom" else "Geser 360° • Tap Pin",
                     accent = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -288,14 +349,46 @@ fun Studio3DScreen(
             }
         }
 
-        // Exploded View (Mode Bongkar 3D) Control Strip
+        // Camera Angle Presets Strip
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            CameraPresetChip(
+                label = stringResource(R.string.camera_iso),
+                onClick = { onSetCameraPreset(34f, 18f) },
+                testTag = "camera_preset_iso"
+            )
+            CameraPresetChip(
+                label = stringResource(R.string.camera_side),
+                onClick = { onSetCameraPreset(0f, 4f) },
+                testTag = "camera_preset_side"
+            )
+            CameraPresetChip(
+                label = stringResource(R.string.camera_front),
+                onClick = { onSetCameraPreset(90f, 10f) },
+                testTag = "camera_preset_front"
+            )
+            CameraPresetChip(
+                label = stringResource(R.string.camera_top),
+                onClick = { onSetCameraPreset(20f, 58f) },
+                testTag = "camera_preset_top"
+            )
+        }
+
+        // Exploded View (Mode Bongkar 3D) Control Strip with Quick Presets
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Column(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -325,6 +418,32 @@ fun Studio3DScreen(
                         .fillMaxWidth()
                         .testTag("explode_view_slider")
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ExplodePresetButton(
+                        label = stringResource(R.string.preset_assembled),
+                        selected = uiState.explodeFactor < 0.08f,
+                        onClick = { onExplodeChange(0f) },
+                        testTag = "explode_preset_0",
+                        modifier = Modifier.weight(1f)
+                    )
+                    ExplodePresetButton(
+                        label = stringResource(R.string.preset_half_exploded),
+                        selected = abs(uiState.explodeFactor - 0.5f) < 0.12f,
+                        onClick = { onExplodeChange(0.5f) },
+                        testTag = "explode_preset_50",
+                        modifier = Modifier.weight(1f)
+                    )
+                    ExplodePresetButton(
+                        label = stringResource(R.string.preset_full_exploded),
+                        selected = uiState.explodeFactor > 0.92f,
+                        onClick = { onExplodeChange(1f) },
+                        testTag = "explode_preset_100",
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
 
@@ -544,8 +663,206 @@ fun Studio3DScreen(
 }
 
 @Composable
+private fun EmergencyGuidesSheetContent(
+    vehicleType: VehicleType,
+    components: List<VehicleComponent>,
+    onOpenDetail: (VehicleComponent) -> Unit,
+    onLaunchDiagnosis: (VehicleComponent) -> Unit
+) {
+    val prioritized = components.sortedBy {
+        when (it.riskSeverity) {
+            RiskSeverity.KRITIS -> 0
+            RiskSeverity.TINGGI -> 1
+            RiskSeverity.SEDANG -> 2
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Filled.Shield,
+                contentDescription = null,
+                tint = SignalRed,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column {
+                Text(
+                    text = stringResource(R.string.emergency_guide_quick_title, vehicleType.displayName),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "Prosedur keselamatan cepat saat komponen bermasalah di jalan",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = 16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(440.dp)
+        ) {
+            items(prioritized, key = { it.id }) { comp ->
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (comp.riskSeverity == RiskSeverity.KRITIS) {
+                            SignalRedBg.copy(alpha = 0.55f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        }
+                    ),
+                    border = BorderStroke(
+                        1.dp,
+                        if (comp.riskSeverity == RiskSeverity.KRITIS) {
+                            SignalRed.copy(alpha = 0.6f)
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant
+                        }
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = comp.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                            RiskSeverityBadge(severity = comp.riskSeverity)
+                        }
+                        comp.emergencyActions.take(2).forEachIndexed { idx, step ->
+                            Row(verticalAlignment = Alignment.Top) {
+                                Text(
+                                    text = "${idx + 1}. ",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = SignalRed,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = step,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f)
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { onOpenDetail(comp) },
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, CadCyan.copy(alpha = 0.7f)),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 48.dp)
+                            ) {
+                                Text("Panduan Lengkap", style = MaterialTheme.typography.labelLarge, color = CadCyan)
+                            }
+                            OutlinedButton(
+                                onClick = { onLaunchDiagnosis(comp) },
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, MotorsportOrange.copy(alpha = 0.7f)),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 48.dp)
+                            ) {
+                                Text("Diagnosa AI", style = MaterialTheme.typography.labelLarge, color = MotorsportOrange)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CameraPresetChip(
+    label: String,
+    onClick: () -> Unit,
+    testTag: String
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .testTag(testTag)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = CadCyan
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExplodePresetButton(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.background,
+        border = BorderStroke(
+            1.dp,
+            if (selected) MotorsportOrange else MaterialTheme.colorScheme.outlineVariant
+        ),
+        modifier = modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .testTag(testTag)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (selected) MotorsportOrange else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
 private fun HudCircleButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     contentDescription: String,
     active: Boolean,
     onClick: () -> Unit,
@@ -558,7 +875,7 @@ private fun HudCircleButton(
             width = 1.dp,
             color = if (active) CadCyan else MaterialTheme.colorScheme.outline
         ),
-        modifier = Modifier.size(44.dp)
+        modifier = Modifier.size(48.dp)
     ) {
         IconButton(
             onClick = onClick,

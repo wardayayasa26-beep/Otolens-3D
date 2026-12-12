@@ -58,6 +58,7 @@ fun ComponentsCatalogScreen(
     onSelectVehicle: (VehicleType) -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onSelectCategory: (ComponentCategory?) -> Unit,
+    onToggleCriticalEmergency: () -> Unit,
     onOpenDetail: (VehicleComponent) -> Unit,
     onOpen3D: (PartMeshId) -> Unit,
     modifier: Modifier = Modifier
@@ -65,17 +66,20 @@ fun ComponentsCatalogScreen(
     val filteredComponents = remember(
         uiState.selectedVehicle,
         uiState.searchQuery,
-        uiState.selectedCategory
+        uiState.selectedCategory,
+        uiState.onlyCriticalEmergency
     ) {
         val q = uiState.searchQuery.trim().lowercase()
         uiState.activeComponents.filter { comp ->
             val matchCat = uiState.selectedCategory == null || comp.category == uiState.selectedCategory
+            val matchCritical = !uiState.onlyCriticalEmergency || comp.riskSeverity == com.example.model.RiskSeverity.KRITIS
             val matchText = q.isEmpty() ||
                 comp.name.lowercase().contains(q) ||
                 comp.subtitle.lowercase().contains(q) ||
                 comp.whatIsIt.lowercase().contains(q) ||
-                comp.warningSigns.any { it.lowercase().contains(q) }
-            matchCat && matchText
+                comp.warningSigns.any { it.lowercase().contains(q) } ||
+                comp.emergencyActions.any { it.lowercase().contains(q) }
+            matchCat && matchCritical && matchText
         }
     }
 
@@ -92,7 +96,7 @@ fun ComponentsCatalogScreen(
                 color = MaterialTheme.colorScheme.onBackground
             )
             Text(
-                text = "Pelajari fungsi, spesifikasi, dan penanganan darurat ${uiState.selectedVehicle.displayName}",
+                text = "Pelajari fungsi, spesifikasi, dan panduan darurat ${uiState.selectedVehicle.displayName}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -139,13 +143,48 @@ fun ComponentsCatalogScreen(
                 .testTag("component_search_input")
         )
 
-        // Category Filter Row
+        // Category + Critical Emergency Filter Row
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Surface(
+                onClick = onToggleCriticalEmergency,
+                shape = RoundedCornerShape(10.dp),
+                color = if (uiState.onlyCriticalEmergency) {
+                    com.example.ui.theme.SignalRedBg
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainer
+                },
+                border = BorderStroke(
+                    1.dp,
+                    if (uiState.onlyCriticalEmergency) {
+                        com.example.ui.theme.SignalRed
+                    } else {
+                        com.example.ui.theme.SignalRed.copy(alpha = 0.45f)
+                    }
+                ),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("category_chip_emergency_critical")
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.emergency_filter_chip),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (uiState.onlyCriticalEmergency) {
+                            androidx.compose.ui.graphics.Color(0xFFFCA5A5)
+                        } else {
+                            com.example.ui.theme.SignalRed
+                        }
+                    )
+                }
+            }
             CategoryChip(
                 label = "Semua",
                 selected = uiState.selectedCategory == null,
@@ -227,15 +266,19 @@ private fun CategoryChip(
             if (selected) CadCyan else MaterialTheme.colorScheme.outlineVariant
         ),
         modifier = Modifier
-            .defaultMinSize(minHeight = 40.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .testTag(testTag)
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) CadCyan else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
-        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) CadCyan else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 

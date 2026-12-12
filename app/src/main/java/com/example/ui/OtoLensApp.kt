@@ -1,5 +1,6 @@
 package com.example.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -90,6 +91,10 @@ fun OtoLensApp(
     viewModel: OtoLensViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    BackHandler(enabled = uiState.detailComponent == null && uiState.currentTab != AppDestination.STUDIO_3D) {
+        viewModel.selectTab(AppDestination.STUDIO_3D)
+    }
 
     Surface(
         color = MaterialTheme.colorScheme.background,
@@ -210,6 +215,8 @@ fun OtoLensApp(
                                     onOpenDetail = viewModel::openComponentDetail,
                                     onLaunchDiagnosis = viewModel::launchDiagnosisForComponent,
                                     onRotateDelta = viewModel::rotateCamera,
+                                    onSetCameraPreset = viewModel::setCameraPreset,
+                                    onZoomScale = viewModel::scaleZoom,
                                     onUserDragStart = viewModel::pauseAutoRotateOnDrag,
                                     onToggleWireframe = viewModel::toggleWireframe,
                                     onToggleAutoRotate = viewModel::toggleAutoRotate,
@@ -217,6 +224,7 @@ fun OtoLensApp(
                                     onExplodeChange = viewModel::updateExplodeFactor,
                                     onZoomDelta = viewModel::adjustZoom,
                                     onResetCamera = viewModel::resetCamera,
+                                    onShowEmergencySheet = viewModel::setShowEmergencySheet,
                                     modifier = contentModifier
                                 )
                                 AppDestination.COMPONENTS -> ComponentsCatalogScreen(
@@ -224,6 +232,7 @@ fun OtoLensApp(
                                     onSelectVehicle = viewModel::selectVehicle,
                                     onSearchQueryChange = viewModel::updateSearchQuery,
                                     onSelectCategory = viewModel::selectCategoryFilter,
+                                    onToggleCriticalEmergency = viewModel::toggleCriticalEmergencyFilter,
                                     onOpenDetail = viewModel::openComponentDetail,
                                     onOpen3D = viewModel::openPart3DInspector,
                                     modifier = contentModifier
@@ -235,6 +244,7 @@ fun OtoLensApp(
                                     onSymptomChange = viewModel::updateDiagnosisSymptom,
                                     onPhotoSelected = viewModel::setDiagnosisPhoto,
                                     onRunDiagnosis = viewModel::runAiDiagnosis,
+                                    onContinueInChat = viewModel::continueDiagnosisInChat,
                                     modifier = contentModifier
                                 )
                                 AppDestination.MECHANIC_CHAT -> MechanicChatScreen(
